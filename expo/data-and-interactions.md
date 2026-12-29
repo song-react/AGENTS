@@ -1,0 +1,28 @@
+# 组件、数据加载、交互操作
+
+- 页面导航路由使用 expo-router， `router`、`useLocalSearchParams` 均从 `expo-router` 导入。
+- 页面导出 使用 `export default () => { ... }`。组件文件和导出用 `PascalCase`，非组件 `.ts` 用 `kebab-case`。
+- React Query 是远端数据唯一来源，根据 `data`的 `undefined`/`null` 含义 和`isFetching`/`isRefetching`/'isError'等查询状态合理处理页面：有缓存直接显示，无缓存请求中显示加载，空数据显示空态，有数据显示内容，请求失败提供失败反馈或内容。按实际设计和需求选用点击刷新、下拉刷新、滚动分页等交互。避免重复状态和不必要的判断。
+- 操作使用 `useMutation`, 合理使用 `pending` 与 `onMutate`, `onSuccess`, `onError` 做必要的 Toast 提示或者后续其它操作。
+- UI 根据 query 数据和状态显示 UI， 原则就是 UI 只跟 query data 先关
+  - 无缓存时
+    - 获取中的（data 往往是 undefined) loading 状态或者占位状态
+    - 获取失败(data 往往是 null) 应当有失败提示，按需显示失败状态
+    - 获取成功但是内容是空的(比如data  是 []空数组)，按需显示占位空状态（不同于失败或者 loading 状态）
+  - 有缓存时
+    - 直接显示缓存数据（包括空内容，如 data 是空数组 []）
+    - 更新数据期间不需要修改 UI, 等待最终 query data 变化即可
+    - 缓存更新失败也不需要提示
+    - 手动触发的更新，如果失败应当提示
+  - 按需更新
+    - 根据实际业务配置通用全局的内存和缓存过期时间
+    - 部分业务有特殊，就单独配置
+    - 根据实际业务，已知query需要更新，就合理的 invalidQuery({queryKey}), 例如修改货币单位，购物车价格需要刷新后端重新计算。
+- `select` 除 O(1) 直接取值外写成 `select: useCallback(data => ..., [deps])`；短小单次逻辑内联，过长或稳定复用才提取。
+- 同一功能的 state、query、effect、action 相邻，功能组之间用空行分隔；只给复杂且不直观的逻辑写一句注释。简单派生值内联，只有复杂或稳定复用时才定义变量或抽取。
+- 表单使用 `zod`、`react-hook-form` 和 mutation，完成校验、禁用、提交和错误反馈闭环。
+- 依赖 React Compiler，不为猜测性能堆叠 `useMemo`、`useCallback` 或 `memo`；只有第三方 API 要求引用稳定或计算确实昂贵时使用。
+- 避免 `StyleSheet.create` 和集中式大样式表
+- 所有的图片使用 Image 组件应当配置合理的 `source`, `placeholder`, 必须配置 `recyclingKey`, `cachePolicy` 和 `priority`。典型的远程图使用`memory-disk`。
+- 页面路由容器已有全屏尺寸和背景时优先返回 Fragment；只有页面负责安全区、背景、整体布局、测量或交互边界时才增加根容器。
+- 滚动容器应铺到屏幕底边，底部安全区放在 contentContainerStyle.paddingBottom 中，与原有内容末尾间距相加；不要用外层 padding 或固定空白条缩短可视区域。已有固定底部操作栏承担安全区时，不在其上方的滚动内容重复叠加。
